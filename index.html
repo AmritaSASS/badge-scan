@@ -19,6 +19,7 @@
   video { width: 100%; height: 100%; object-fit: cover; display: block }
   #frame { position: absolute; top: 50%; left: 50%; width: min(62vw, 36vh); aspect-ratio: 1;
     transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.8); border-radius: 18px }
+  #flash { position: absolute; inset: 0; opacity: 0; pointer-events: none }
   #start { position: absolute; inset: 0; width: 100%; border: 0; background: #111; font-size: 24px; font-weight: 600; padding: 24px }
   #bar { position: absolute; left: 12px; right: 12px; top: calc(12px + env(safe-area-inset-top)); display: flex; gap: 8px; align-items: center }
   .pill { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: rgba(0,0,0,.65); display: flex; align-items: center }
@@ -45,6 +46,7 @@
 <div id="cam">
   <video id="v" playsinline muted autoplay></video>
   <div id="frame"></div>
+  <div id="flash"></div>
   <button id="start">Tap to start</button>
   <div id="bar">
     <div id="state" class="pill" role="status">Starting</div>
@@ -83,7 +85,7 @@
   function load(name, fallback) { name = MEM + name; try { return JSON.parse(localStorage.getItem(name)) || fallback; } catch (e) { return fallback; } }
   function store(name, value) { name = MEM + name; try { localStorage.setItem(name, JSON.stringify(value)); return true; } catch (e) { return false; } }
   var queue = load("queue", []), list = load("list", { people: [], last: {} }), mine = load("mine", {});
-  var byId = {}, listAt = 0, sending = false, problem = "";
+  var reads = {}, byId = {}, listAt = 0, sending = false, problem = "";
   key = load("key", "");
   function index() { byId = {}; list.people.forEach(function (p) { byId[p[0]] = p; }); }
   index();
@@ -100,6 +102,12 @@
   function show(cls, verdict, big, info, last) {
     $("panel").className = cls; $("verdict").textContent = verdict; $("big").textContent = big;
     $("info").textContent = info || ""; $("last").textContent = last || "";
+  }
+  // Seen on every read, also when the text stays the same and the phone is silent
+  function flash() {
+    $("flash").style.background = getComputedStyle($("panel")).backgroundColor;
+    $("flash").animate([{ opacity: 0.9 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0 }], 600);
+    $("panel").animate([{ filter: "brightness(2)" }, { filter: "brightness(1)" }], 600);
   }
   function state() {
     var t = problem || (queue.length ? queue.length + " waiting to be sent" : listAt ? "All saved" : "Connecting");
@@ -120,9 +128,11 @@
     var id = badgeId(code), now = stamp(new Date()), who = id || "code:" + code.slice(0, 200), before = lastFor(who), p = id && byId[id];
     var name = p ? p[1] + (p[2] ? " (" + p[2] + ")" : "") : id ? "Number " + id : "Unknown code";
     var info = p ? [p[3], p[4] && "Room " + p[4]].filter(Boolean).join(" · ") : "";
+    reads[who] = (reads[who] || 0) + 1;
     if (before.slice(0, 10) === now.slice(0, 10)) {
-      show("again", "Already scanned today", name, info, before.length > 10 ? "At " + before.slice(11, 16) : "Marked today");
-      beep(440, 2); return;
+      show("again", "Already scanned today", name, info, (before.length > 10 ? "At " + before.slice(11, 16) : "Marked today") +
+        (reads[who] > 1 ? " · badge read " + reads[who] + " times" : ""));
+      flash(); beep(440, 2); return;
     }
     queue.push({ id: "s-" + Date.now().toString(36) + "-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), function (b) { return two(b.toString(16)).slice(-2); }).join(""), code: code, time: now });
     if (!store("queue", queue)) problem = "Phone storage is full";
@@ -131,7 +141,7 @@
     if (p) { show("ok", "Give token", name, info, last); beep(880); }
     else if (id) { show("new", "Not on the list. Saved.", name, info, last); beep(660); }
     else { show("bad", "Not one of our badges. Saved.", name, "Use the Name button to find the person."); beep(220); }
-    state(); sync(false);
+    flash(); state(); sync(false);
   }
 
   async function sync(wantList) {
