@@ -34,6 +34,10 @@
   #hits { list-style: none; padding: 0; overflow: auto; flex: 1 }
   #hits button { width: 100%; text-align: left; padding: 12px 6px; border: 0; border-bottom: 1px solid #333; background: none }
   #hits small { display: block; color: #bbb }
+  #enter { position: absolute; inset: 0; background: #111; padding: calc(80px + env(safe-area-inset-top)) 24px 24px; display: flex; flex-direction: column; gap: 14px; z-index: 3 }
+  #enter label { font-size: 24px; font-weight: 600 }
+  #code { min-height: 56px; padding: 0 14px; border: 1px solid #777; border-radius: 12px; background: #222; font-size: 24px; text-transform: uppercase }
+  #enter button { min-height: 56px; border: 0; border-radius: 12px; background: #0b6b35; font-weight: 600 }
   [hidden] { display: none !important }
 </style>
 </head>
@@ -51,6 +55,12 @@
 <div id="panel" aria-live="assertive">
   <div id="verdict"></div><div id="big">Ready</div><div id="info">Hold a badge in the square.</div><div id="last"></div>
 </div>
+<form id="enter" hidden>
+  <label for="code">Access code</label>
+  <input id="code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">
+  <button>Continue</button>
+  <div id="askmsg" role="alert"></div>
+</form>
 <div id="find" hidden>
   <div><input id="q" type="search" placeholder="Part of the name" autocomplete="off" autocorrect="off"><button id="close" class="pill">Close</button></div>
   <ul id="hits"></ul>
@@ -59,9 +69,9 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  // Private link: ...#u=<deployment id>&k=<code>. The part after # never leaves the phone.
-  var link = new URLSearchParams(location.hash.slice(1)), dep = link.get("u") || "", key = link.get("k") || "";
-  var ready = /^[\w-]{20,}$/.test(dep) && key;
+  // Link: ...#u=<deployment id>. The access code is typed once and kept on the phone.
+  var link = new URLSearchParams(location.hash.slice(1)), dep = link.get("u") || "", key = "";
+  var ready = /^[\w-]{20,}$/.test(dep);
   var API = "https://script.google.com/macros/s/" + dep + "/exec";
   var SIZE = 640, GONE_MS = 600, REFRESH_MS = 180000;
   var video = $("v"), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -74,6 +84,7 @@
   function store(name, value) { name = MEM + name; try { localStorage.setItem(name, JSON.stringify(value)); return true; } catch (e) { return false; } }
   var queue = load("queue", []), list = load("list", { people: [], last: {} }), mine = load("mine", {});
   var byId = {}, listAt = 0, sending = false, problem = "";
+  key = load("key", "");
   function index() { byId = {}; list.people.forEach(function (p) { byId[p[0]] = p; }); }
   index();
 
@@ -124,7 +135,7 @@
   }
 
   async function sync(wantList) {
-    if (!ready || sending) return;
+    if (!ready || !key || sending) return;
     sending = true;
     var batch = queue.slice(0, 200), abort = new AbortController(), timer = setTimeout(function () { abort.abort(); }, 30000), again = false;
     try {
@@ -132,7 +143,7 @@
       var r = await fetch(API, { method: "POST", signal: abort.signal, headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({ key: key, scans: batch, list: !!wantList }) });
       var d = await r.json();
-      if (!d.ok) throw new Error(d.error === "wrong code" ? "Wrong private code" : "Sheet problem");
+      if (!d.ok) throw new Error(d.error === "wrong code" ? "Wrong access code" : "Sheet problem");
       var saved = {}; d.saved.forEach(function (i) { saved[i] = true; });
       queue = queue.filter(function (s) { return !saved[s.id]; }); store("queue", queue);
       if (d.list) {
@@ -147,6 +158,11 @@
       problem = ""; again = queue.length > 0 && (d.saved.length > 0 || !batch.length);
     } catch (e) {
       problem = /^(Wrong|Sheet)/.test(e.message) ? e.message : "No connection";
+      // Code refused or changed: no names stay here. Unsent scans wait for the new code.
+      if (e.message === "Wrong access code") {
+        key = ""; store("key", ""); list = { people: [], last: {} }; store("list", list); index();
+        stop(); ask("That code is not right. Please type it again.");
+      }
     }
     clearTimeout(timer); sending = false; state();
     if (again) sync(false);
@@ -212,8 +228,20 @@
   $("close").onclick = function () { $("find").hidden = true; };
   $("q").oninput = search;
 
-  if (ready) { $("start").onclick = start; state(); sync(true); }
-  else { $("start").textContent = "Open this page with your private link."; $("state").textContent = "Not connected"; $("search").hidden = true; }
+  function ask(message) { $("askmsg").textContent = message || ""; $("find").hidden = true; $("enter").hidden = false; }
+  $("enter").onsubmit = async function (e) {
+    e.preventDefault();
+    var typed = $("code").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!typed || sending) return;
+    key = typed; $("askmsg").textContent = "Checking";
+    await sync(true);
+    if (!key) return; // refused: asked again already
+    if (problem) { key = ""; ask(problem + ". Please try again."); return; }
+    store("key", key); $("code").value = ""; $("enter").hidden = true;
+  };
+
+  if (ready) { $("start").onclick = start; state(); if (key) sync(true); else ask(); }
+  else { $("start").textContent = "Open this page with your link."; $("state").textContent = "Not connected"; $("search").hidden = true; }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 })();
 </script>
