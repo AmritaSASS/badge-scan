@@ -55,7 +55,9 @@
   #home .cards > div { display: grid; grid-template: "n n" 1fr "l m" 38% / 1fr 1fr; min-width: 0 } #home .cards span { grid-area: n; white-space: normal; padding: 6px 8px 0 } #home .cards button { width: auto; background: rgba(0,0,0,.14) } #home .cards button + span + button { border-left: 2px solid rgba(255,255,255,.35) }
   #edit { position: fixed; inset: 0; z-index: 3; background: #111; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom)) } #edit h2 { font-size: 22px } #edit small { color: #bbb; font-size: 15px; font-weight: 400 }
   #edit button { flex: 0 0 auto; min-height: 52px; padding: 0 16px; border: 1px solid #777; border-radius: 12px; background: none; font-weight: 600 } #edit button.one { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; text-align: left } #edit button.one small { color: #fff } #edit button.off { opacity: .55 } #edit button.save { background: #0b6b35; border: 0 } #edit button:disabled { opacity: .4 }
-  #edit .move { display: flex; border-radius: 12px; position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none } #edit .move .one { flex: 1; min-width: 0 } #edit .grip { width: 60px; border: 0; padding: 0; font-size: 28px; touch-action: none } #edit .held { z-index: 1; box-shadow: 0 6px 24px #000; filter: brightness(1.12) } #edit section { display: flex; flex-direction: column; gap: 10px }
+  #edit .move { display: flex; border-radius: 12px; position: relative; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none } #edit .move .one { flex: 1; min-width: 0 } #edit .grip { width: 44px; border: 0; padding: 0; font-size: 28px; touch-action: none } #edit .move .one { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 6px 0 6px 14px; line-height: 1.2 } #edit .move b { min-width: 52px; align-self: center; text-align: center; font-size: 24px; font-variant-numeric: tabular-nums } #edit .step { width: 48px; border: 0; padding: 0; font-size: 28px; font-weight: 400; touch-action: manipulation }
+  #edit .move b { display: flex; flex-direction: column; justify-content: center; line-height: 1.1 } #edit .move b small { color: #fff; font-size: 13px; font-weight: 600 } #edit .keep { position: sticky; bottom: calc(-14px - env(safe-area-inset-bottom)); margin-bottom: calc(-14px - env(safe-area-inset-bottom)); display: flex; gap: 10px; padding: 10px 0 calc(14px + env(safe-area-inset-bottom)); background: #111; z-index: 2 } #edit .move .one:disabled { opacity: 1 } #edit .keep button { flex: 1 }
+  #edit .total { background: #f6869f; min-height: 56px } #edit .total span { flex: 1; align-self: center; padding-left: 14px; font-weight: 600 } #edit .total b { margin-right: 92px } #edit .held { z-index: 1; box-shadow: 0 6px 24px #000; filter: brightness(1.12) } #edit section { display: flex; flex-direction: column; gap: 10px }
   #edit input[type=text] { min-height: 52px; padding: 0 14px; border: 1px solid #777; border-radius: 12px; background: #222; font-size: 20px } #edit p { display: flex; flex-wrap: wrap; gap: 10px } #edit p button { width: 46px; min-height: 46px; padding: 0; border: 3px solid #111; border-radius: 23px } #edit p button.on { border-color: #fff }
   #edit label { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-weight: 600 } #edit label input { width: 30px; height: 30px; accent-color: #43a047 } #edit label input.many { width: 120px; height: 52px; font-size: 24px; text-align: right } #edit .wrong { background: #8c1d1d; border-radius: 10px; padding: 10px 14px }
   #panel { padding: 16px 18px calc(16px + env(safe-area-inset-bottom)); background: #222; min-height: 250px }
@@ -89,10 +91,15 @@
   #code { min-height: 56px; padding: 0 14px; border: 1px solid #777; border-radius: 12px; background: #222; font-size: 24px; text-transform: uppercase }
   #enter button { min-height: 56px; border: 0; border-radius: 12px; background: #0b6b35; font-weight: 600 }
   #shot { width: 100%; background: #fff; color: #1c4f9c } #yes { flex: 1 } #choice #yes { background: #fff; color: #5b2a86 } #panel.bad #choice #yes { color: #8c1d1d } #panel.again #choice #yes { color: #9a4d00 } #choice button { flex: 1 }
+  #newer { display: flex; align-items: center; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #1c4f9c } #newer span { flex: 1; line-height: 1.2 }
+  #newer button { min-height: 48px; padding: 0 14px; border: 1px solid #fff; border-radius: 12px; background: none; font-weight: 600 } #newer button + button { background: #fff; color: #1c4f9c }
   [hidden] { display: none !important }
+  /* Until it is known whether there are counters: neither the first screen nor the counters */
+  body.loading > #cam > *, body.loading > #count, body.loading > #panel { visibility: hidden }
+  body.loading::before { content: "Loading"; position: fixed; inset: 0; display: grid; place-items: center; background: #111; color: #bbb; font-size: 20px; z-index: 1 }
 </style>
 </head>
-<body>
+<body class="loading">
 <div id="cam">
   <video id="v" class="dim" playsinline muted autoplay></video>
   <div id="frame"></div>
@@ -110,6 +117,7 @@
     <button id="back" class="pill" hidden>Back</button>
   </div>
 </div>
+<div id="newer" role="status" hidden><span>A new version is available. Update now?</span><button>Later</button><button>Update</button></div>
 <div id="count" role="status">Loading the names</div>
 <div id="panel" aria-live="assertive">
   <button id="shut" aria-label="Close" hidden>✕</button>
@@ -140,13 +148,10 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   // Shown on the first screen. Change it with every publication.
-  var PAGE = "2026-12-31 21:39", script = "";
+  var PAGE = "2026-12-31 22:07", script = "";
   // Link: ...#u=<deployment id>. The access code is typed once and kept on the phone.
   var link = new URLSearchParams(location.hash.slice(1)), dep = link.get("u") || "", key = "";
   var ready = /^[\w-]{20,}$/.test(dep);
-  // Optional name in the link (#u=...&n=...): offered for the icon on the Home Screen
-  var title = (link.get("n") || "").slice(0, 30);
-  if (title) { document.title = title; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = title; }
   var API = "https://script.google.com/macros/s/" + dep + "/exec";
   var SIZE = 640, GONE_MS = 600, AGAIN_MS = 1500, LATE_MS = 60000, REFRESH_MS = 180000, IDLE_MS = 30000, OPEN_MS = 120000;
   var video = $("v"), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -157,7 +162,16 @@
   ["queue", "list", "mine"].forEach(function (n) { try { localStorage.removeItem("scan." + n); } catch (e) { /* no storage */ } });
   function load(name, fallback) { name = MEM + name; try { return JSON.parse(localStorage.getItem(name)) || fallback; } catch (e) { return fallback; } }
   function store(name, value) { name = MEM + name; try { localStorage.setItem(name, JSON.stringify(value)); return true; } catch (e) { return false; } }
-  var queue = load("queue", []), list = load("list", { people: [], last: {} }), mine = load("mine", {}), undos = load("undos", []), photos = load("photos", []), backs = load("backs", []), taps = load("taps", []), sendingTaps = false, tapTimer = 0, menuGuard = null, cards = load("cards", 0), most = load("most", [8, 8]), pageNo = 0, sendingBack = false, sendingPhoto = false, waitSince = 0;
+  // The name for the icon on the Home Screen comes from the sheet, or before that from the link
+  // (#u=...&n=...). It goes into the link too, so that a link given out without it offers it as well.
+  function iconName(name) {
+    name = String(name || "").slice(0, 30);
+    if (!name) return;
+    document.title = name; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = name;
+    if (link.get("n") !== name) { link.set("n", name); history.replaceState(null, "", location.pathname + location.search + "#" + link.toString().replace(/\+/g, "%20")); }
+  }
+  iconName(load("icon", "") || link.get("n"));
+  var queue = load("queue", []), list = load("list", { people: [], last: {} }), mine = load("mine", {}), undos = load("undos", []), photos = load("photos", []), backs = load("backs", []), taps = load("taps", []), sendingTaps = false, tapTimer = 0, menuGuard = null, newer = false, newerAt = 0, showNumbers = function () {}, cards = load("cards", 0), most = load("most", [8, 8]), pageNo = 0, sendingBack = false, sendingPhoto = false, waitSince = 0;
   var latest = null, skip = null, busy = 0, hinted = false, about = null, given = load("given", null), begin = load("begin", null) || null, asking = false, paused = false, recount = false, ret = "", retDone = null, retNo = null, retTurn = 0, retWho = "", reads = {}, byId = {}, listAt = 0, sending = false, problem = "", blind = "";
   // Categories (list.tally, from the sheet): cat = the one whose scan page is open,
   // away = opened with "-", cats = [distribution, { category: tokens }] from the sheet
@@ -337,11 +351,23 @@
       note.textContent = "This is the latest version. " + $("about").textContent;
     } catch (e) { note.textContent = "No connection. Please try again."; }
   }
+  // When the page is opened, and when somebody comes back to it after a while: is there a newer
+  // one? It only asks, and only on the counters
+  async function lookNewer() {
+    if (Date.now() - newerAt < 600000 || !navigator.onLine) return;
+    newerAt = Date.now();
+    try {
+      var r = await fetch(location.pathname, { cache: "reload" }), found = /PAGE = "([^"]+)"/.exec(await r.text());
+      if (r.ok && found && found[1] > PAGE) { newer = true; state(); }
+    } catch (e) { newerAt = 0; }
+  }
+  $("newer").children[1].onclick = function () { newer = false; state(); };
+  $("newer").children[2].onclick = function () { location.reload(); };
   function mark() { [].forEach.call($("home").querySelectorAll("footer button"), function (b, i) { b.className = i === pageNo ? "on" : ""; }); }
   function drawHome(total) {
     var all = shown(), names = all.map(function (c) { return c[0]; }), box = $("home"), looks = JSON.stringify([all, all.map(colorOf), !!list.counters, cards, most]);
     var was = box.hidden;
-    box.hidden = !names.length || asking || !!cat || !key;
+    box.hidden = !names.length || asking || !!cat || !key; $("newer").hidden = !newer || box.hidden;
     $("back").hidden = !cat; if (names.length) $("ret").hidden = $("photo").hidden = true;
     document.body.classList.toggle("tally", !!names.length); document.body.classList.toggle("asks", !!cat && ret === "ask"); fade();
     if (box.hidden) return;
@@ -397,21 +423,38 @@
   // It is changed in the sheet, for all phones, so only with a connection.
   function showCounters() {
     var box = $("edit"), rows = [false, true]; box.textContent = "";
-    box.append(el("button", "Close", function () { box.hidden = true; }), el("h2", "Counters"), el("small", "Tap a counter to change it. Hold \u2261 and drag to move it. It changes on all phones."));
-    var part = el("section"), wrong = el("div"); wrong.className = "wrong"; wrong.hidden = true; wrong.setAttribute("role", "alert"); box.append(part, wrong);
+    box.append(el("button", "Close", function () { if (!changed() || confirm("The new numbers are not saved. Close without saving?")) box.hidden = true; }), el("h2", "Counters"), el("small", "Tap a name to change the counter. − and + change only the number, without a scan, when you tap Save. Hold \u2261 and drag to move it. It changes on all phones."));
+    var part = el("section"), wrong = el("div"); wrong.className = "wrong"; wrong.hidden = true; wrong.setAttribute("role", "alert");
+    // The total stays on top: it is not one of the rows that can be moved
+    var sum = el("div"), all = el("b"), numbers = [], more1 = {}, keep = el("div"), locked = []; sum.className = "move total"; sum.append(el("span", "total"), all); box.append(sum, part, wrong);
+    // What − and + have changed waits here, by name, until Save. The number before stays in sight
+    function changed() { return Object.keys(more1).some(function (n) { return more1[n]; }); }
+    function put(b, was, plus) { b.textContent = was + plus; if (plus) b.append(el("small", "was " + was)); }
+    keep.className = "keep"; keep.append(el("button", "Undo", function () { more1 = {}; showNumbers(); }), el("button", "Save", function () {
+      var d = more1; more1 = {}; Object.keys(d).forEach(function (n) { if (d[n]) tapCount(n, d[n]); }); showNumbers(); }));
+    keep.lastChild.className = "save";
+    showNumbers = function () {
+      numbers.forEach(function (f) { f(); });
+      put(all, totalNow(), Object.keys(more1).reduce(function (s, n) { return s + more1[n]; }, 0));
+      keep.hidden = !changed(); locked.forEach(function (b) { b.disabled = changed(); }); // first Save or Undo
+    };
     rows.forEach(function (off) {
       var some = counters().filter(function (c) { return !!c[3] === off; });
       if (off && some.length) box.append(el("h2", "Archived"));
       some.forEach(function (c) {
         var row = el("div"), b = el("button", c[0], function () { editCounter(c); }); b.className = "one" + (off ? " off" : ""); (off ? b : row).style.background = colorOf(c);
         b.append(el("small", c[2] ? "scan" : "only count"));
-        if (off) { box.append(b); return; }
-        var grip = el("button", "\u2261"); grip.className = "grip"; grip.setAttribute("aria-label", "Move " + c[0]); row.className = "move"; row.counter = c; row.append(b, grip); part.append(row);
+        if (off) { locked.push(b); box.append(b); return; }
+        var grip = el("button", "\u2261"); grip.className = "grip"; grip.setAttribute("aria-label", "Move " + c[0]); row.className = "move"; row.counter = c; 
+        var many = el("b"), less = el("button", "\u2212", function () { step(-1); }), more = el("button", "+", function () { step(1); }), step = function (n) { more1[c[0]] = (more1[c[0]] || 0) + n; showNumbers(); }; locked.push(b, grip); less.className = more.className = "step";
+        less.setAttribute("aria-label", "One less, " + c[0]); more.setAttribute("aria-label", "One more, " + c[0]);
+        numbers.push(function () { var was = inCat(c[0]), plus = more1[c[0]] = Math.max(-was, more1[c[0]] || 0); put(many, was, plus); less.disabled = !(was + plus); });
+        row.append(b, less, many, more, grip); part.append(row);
         dragBy(grip, row, box, wrong);
       });
-      if (!off) box.append(el("button", "+ New counter", function () { editCounter(null); }));
+      if (!off) { var add = el("button", "+ New counter", function () { editCounter(null); }); locked.push(add); box.append(add); }
     });
-    box.hidden = false; box.scrollTop = 0;
+    box.append(keep); showNumbers(); box.hidden = false; box.scrollTop = 0;
   }
   // The others make place while it is dragged; the order is saved when it is let go
   function dragBy(grip, row, box, wrong) {
@@ -525,7 +568,9 @@
     $("count").textContent = (cat ? cat + ": " + inCat(cat) + " \u00b7 " : "") + (given ? "Tokens: " + total + " \u00b7 " : "") +
       (n ? "Don't close yet: " + n + " to send" : listAt ? "All sent" : (list.people || []).length ? "Updating the names, you can scan" : "Loading the names, please wait");
     if (ready && !$("start").hidden) firstScreen(total); else asking = false;
-    drawHome(total);
+    drawHome(total); if (!$("edit").hidden) showNumbers();
+    // The first time there is no list on the phone yet. Without a connection the first screen comes up
+    document.body.classList.toggle("loading", ready && !!key && !listAt && !(list.people || []).length && !problem && !blind);
     $("count").className = n && Date.now() - waitSince > 4000 ? "warn" : "";
   }
   // A new distribution: the count starts again, also in the sheet
@@ -564,6 +609,7 @@
   function versions() { $("about").textContent = "Page " + PAGE + (script ? " \u00b7 Script " + script : ""); }
   function counted(d, other) {
     if (d.version && d.version !== script) { script = String(d.version).slice(0, 16); store("script", script); versions(); }
+    if (d.icon && d.icon !== load("icon", "")) { store("icon", d.icon); iconName(d.icon); }
     if (begin && d.started === begin.at) { begin = null; store("begin", begin); }
     if (d.counters && tally()) setCounters(d.counters);
     if (d.starts) { list.starts = d.starts; store("list", list); }
@@ -1161,7 +1207,7 @@
   }
   $("torch").onclick = function () { light = !light; track.applyConstraints({ advanced: [{ torch: light }] }).catch(function () { $("torch").hidden = true; }); };
   // iOS stops the camera when the phone locks or the app changes
-  document.addEventListener("visibilitychange", function () { if (document.hidden) { sendTaps(); stop(); if (cat && !retNo) $("back").onclick(); state(); } });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { sendTaps(); stop(); if (cat && !retNo) $("back").onclick(); state(); } else if (ready) lookNewer(); });
 
   function plain(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
   function search() {
@@ -1187,7 +1233,7 @@
   $("close").onclick = function () { $("find").hidden = true; };
   $("q").oninput = search;
 
-  function ask(message) { $("askmsg").textContent = message || ""; $("find").hidden = true; $("enter").hidden = false; }
+  function ask(message) { document.body.classList.remove("loading"); $("askmsg").textContent = message || ""; $("find").hidden = true; $("enter").hidden = false; }
   $("enter").onsubmit = async function (e) {
     e.preventDefault();
     var typed = $("code").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -1199,8 +1245,8 @@
     store("key", key); $("code").value = ""; $("enter").hidden = true;
   };
 
-  if (ready) { $("start").onclick = start; state(); if (key) sync(true); else ask(); }
-  else { $("start").textContent = "Open this page with your link."; $("state").textContent = "Not connected"; $("search").hidden = true; }
+  if (ready) { $("start").onclick = start; state(); lookNewer(); if (key) sync(true); else ask(); }
+  else { document.body.className = ""; $("start").textContent = "Open this page with your link."; $("state").textContent = "Not connected"; $("search").hidden = true; }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
 })();
 </script>
